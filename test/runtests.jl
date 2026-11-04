@@ -99,6 +99,18 @@ end
         @test sum(1 for cell in first(dbf)) === 6
     end
 
+    @testset "Tables.subset" begin
+        sub = Tables.subset(dbf, [3, 1])
+        @test sub isa DBFTables.Table
+        @test size(sub) == (2, 6)
+        @test isequal(sub.b, ["three", "one"])
+        @test isequal(DataFrame(Tables.subset(dbf, [true, false, false, true])), DataFrame(dbf)[[1, 4], :])
+        @test isequal(DataFrame(Tables.subset(dbf, :)), DataFrame(dbf))
+        @test isequal(NamedTuple(Tables.subset(dbf, 2)), NamedTuple(collect(dbf)[2]))
+        @test_throws BoundsError Tables.subset(dbf, [5])
+        @test roundtrip(sub)
+    end
+
     @testset "Numeric 20-character Limit Nonsense" begin
         big = BigInt(99999_99999_99999_99999)
         @test DBFTables.dbf_value(Val('N'), 0x01, big) == string(big)
