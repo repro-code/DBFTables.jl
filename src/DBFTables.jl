@@ -426,6 +426,28 @@ Tables.columnaccess(::Type{Table}) = true
 Tables.rows(dbf::Table) = dbf
 Tables.columns(dbf::Table) = dbf
 
+"""
+    Tables.subset(dbf::DBFTables.Table, inds)
+
+Return a `DBFTables.Table` with the rows `inds` (integers, booleans or `:`), or a
+`DBFTables.Row` if `inds` is one integer. The records are copied as they are, so the
+fields keep their DBF types and widths.
+"""
+function Tables.subset(dbf::Table, inds; viewhint = nothing)
+    rows = (1:length(dbf))[inds]
+    rows isa Integer && return Row(dbf, rows)
+    h = getheader(dbf)
+    rsize = Int(h.rsize)
+    data = getfield(dbf, :data)
+    subdata = Vector{UInt8}(undef, rsize * length(rows))
+    for (j, i) in enumerate(rows)
+        copyto!(subdata, (j - 1) * rsize + 1, data, (i - 1) * rsize + 1, rsize)
+    end
+    header = Header(h.version, h.last_update, UInt32(length(rows)), h.hsize, h.rsize,
+        h.incomplete, h.encrypted, h.mdx, h.lang_id, h.fields, h.fieldcolumns)
+    return Table(header, subdata, _create_stringarray(header, subdata))
+end
+
 "Get the Tables.Schema of a DBF Table"
 function Tables.schema(dbf::Table)
     names = Tuple(field.name for field in getfields(dbf))
