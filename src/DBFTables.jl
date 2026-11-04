@@ -203,7 +203,9 @@ reserved(n) = fill(0x00, n)
 
 function Base.write(io::IO, fd::FieldDescriptor)
     out = 0
-    out += Base.write(io, replace(rpad(String(fd.name), 11), ' ' => '\0'))  # 0-10
+    name = codeunits(String(fd.name))
+    out += Base.write(io, name)  # 0-10, padded with '\0'
+    out += Base.write(io, reserved(11 - length(name)))
     out += Base.write(io, fd.dbf_type)  # 11
     out += Base.write(io, reserved(4))  # 12-15
     out += Base.write(io, fd.length)  # 16
@@ -444,7 +446,12 @@ function Base.getproperty(dbf::Table, name::Symbol)
 end
 
 
-Base.write(io::IO, dbf::Table) = Base.write(io, getfield(dbf, :header), getfield(dbf, :data), 0x1a)
+function Base.write(io::IO, dbf::Table)
+    out = Base.write(io, getfield(dbf, :header))
+    out += Base.write(io, getfield(dbf, :data))
+    out += Base.write(io, 0x1a)  # EOF marker
+    return out
+end
 Base.write(path::AbstractString, dbf::Table) = open(io -> Base.write(io, dbf), touch(path), "w")
 
 
