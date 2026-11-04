@@ -69,6 +69,20 @@ end
         end
     end
 
+    @testset "Write a DBFTables.Table as it is" begin
+        path = DBFTables.write(tempname(), df2)
+        @test read(DBFTables.write(tempname(), DBFTables.Table(path))) == read(path)
+
+        # Visual FoxPro files have a 263 byte backlink area at the end of the header
+        h = getfield(dbf, :header)
+        foxpro = DBFTables.Header(h.version, h.last_update, h.records, h.hsize + 263, h.rsize,
+            h.incomplete, h.encrypted, h.mdx, h.lang_id, h.fields, h.fieldcolumns)
+        t = DBFTables.Table(foxpro, getfield(dbf, :data), getfield(dbf, :strings))
+        t2 = DBFTables.Table(DBFTables.write(tempname(), t))
+        @test getfield(t2, :header).hsize == foxpro.hsize
+        @test isequal(DataFrame(t2), DataFrame(dbf))
+    end
+
     @testset "show" begin
         str = """
         DBFTables.Table with 4 rows and 6 columns

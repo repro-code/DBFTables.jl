@@ -290,6 +290,8 @@ function Base.write(io::IO, h::Header)
         out += Base.write(io, field)
     end
     out += Base.write(io, 0xD)
+    # The header can be longer, like the backlink area in Visual FoxPro files
+    out += Base.write(io, reserved(max(0, Int(h.hsize) - out)))
     return out
 end
 
@@ -519,6 +521,9 @@ Base.write(path::AbstractString, dbf::Table) = open(io -> Base.write(io, dbf), t
 
 "Generic .dbf writer for the Tables.jl interface."
 write(path::AbstractString, tbl) = (open(io -> write(io, tbl), touch(path), "w"); path)
+
+# A DBFTables.Table is written as it is, so the fields keep their DBF types and widths
+write(io::IO, dbf::Table) = Base.write(io, dbf)
 
 function write(io::IO, tbl)
     dct = Tables.dictcolumntable(tbl)
